@@ -1,0 +1,1779 @@
+{
+	"info": {
+		"_postman_id": "ccae8919-fff8-4ee9-8e58-934031ad31c7",
+		"name": "Morpara API Collection",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "39904591",
+		"_collection_link": "https://morpara-finagotech.postman.co/workspace/Morpara---Finagotech-Workspace~ed814b17-c712-4317-b949-e52c71339e68/collection/39904591-ccae8919-fff8-4ee9-8e58-934031ad31c7?action=share&source=collection_link&creator=39904591"
+	},
+	"item": [
+		{
+			"name": "Starter Payment API",
+			"item": [
+				{
+					"name": "Payment Service",
+					"item": [
+						{
+							"name": "Create Embedded Payment Form",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const clientId = pm.environment.get(\"clientId\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"const MrpPfSubMerchantId = pm.environment.get(\"MrpPfSubMerchantId\"); \r",
+											"\r",
+											"\r",
+											"\r",
+											"\r",
+											"function generateRandomId(prefix, length) {\r",
+											"    const randomPart = Array(length)\r",
+											"        .fill(0)\r",
+											"        .map(() => Math.floor(Math.random() * 10))\r",
+											"        .join(\"\");\r",
+											"    return `${prefix}${randomPart}`;\r",
+											"}\r",
+											"\r",
+											"const conversationId = generateRandomId(\"YBS\", 17); \r",
+											"const conversationIdPayment = generateRandomId(\"MSD\", 17);\r",
+											"\r",
+											"\r",
+											"console.log(\"Client Secret\",clientSecretKey);\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // \r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"pm.variables.set(\"MpConversationId\", conversationId);\r",
+											"pm.variables.set(\"MpConversationIdPayment\", conversationIdPayment);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"console.log(MrpMerchantId);\r",
+											"\r",
+											"\r",
+											"const requestBody = {\r",
+											"    conversationId: conversationId, \r",
+											"    merchantId: MrpMerchantId,\r",
+											"    returnUrl: requestBodyDump.returnUrl,\r",
+											"    failUrl: requestBodyDump.failUrl,\r",
+											"    paymentMethod: requestBodyDump.paymentMethod,\r",
+											"    language: requestBodyDump.language,\r",
+											"    paymentInstrumentType: requestBodyDump.paymentInstrumentType,\r",
+											"    transactionType: requestBodyDump.transactionDetails.transactionType,\r",
+											"    vftFlag: \"False\",\r",
+											"    installmentCount: 0,\r",
+											"    amount: requestBodyDump.transactionDetails.amount,\r",
+											"    currencyCode: requestBodyDump.transactionDetails.currencyCode,\r",
+											"    pFSubMerchantId: MrpPfSubMerchantId,\r",
+											"    apiKey: MrpApikey,\r",
+											"};\r",
+											"\r",
+											"function isNullOrWhiteSpace(str) {\r",
+											"    return !str || str.trim().length === 0;\r",
+											"}\r",
+											"\r",
+											"function calculateDynamicHash(requestBody) {\r",
+											"    const concatenatedString = Object.values(requestBody)\r",
+											"        .map((value) => `${value}`) \r",
+											"        .join(\";\"); \r",
+											"\r",
+											"    if (isNullOrWhiteSpace(concatenatedString))\r",
+											"        return false;\r",
+											"\r",
+											"    console.log(concatenatedString);\r",
+											"\r",
+											"    const hash = CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(concatenatedString))).toUpperCase();\r",
+											"\r",
+											"    return hash;\r",
+											"}\r",
+											"\r",
+											"const hashResult = calculateDynamicHash(requestBody);\r",
+											"    pm.variables.set(\"MpSign\", hashResult);\r",
+											"    console.log(hashResult);\r",
+											"\r",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"merchantId\": \"{{MrpMerchantId}}\",\r\n    \"returnUrl\": \"https://webhook.site/423d8906-a19b-4489-ac27-12d1bee22e7d\",\r\n    \"failUrl\": \"https://webhook.site/423d8906-a19b-4489-ac27-12d1bee22e7d\",\r\n    \"paymentMethod\": \"EMBEDDEDPAYMENT\",\r\n    \"paymentInstrumentType\": \"CARD\",\r\n    \"language\": \"en\",\r\n    \"conversationId\": \"{{MpConversationId}}\",\r\n    \"sign\": \"{{MpSign}}\",\r\n    \"transactionDetails\": {\r\n        \"transactionType\": \"SALE\",\r\n        \"installmentCount\": 0,\r\n        \"amount\": \"817.00\",\r\n        \"currencyCode\": \"949\",\r\n        \"vftFlag\": false\r\n    },\r\n    \"extraParameter\": {\r\n        \"pFSubMerchantId\": \"{{MrpPfSubMerchantId}}\"\r\n    }\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/EmbeddedPayment/CreatePaymentForm",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"EmbeddedPayment",
+										"CreatePaymentForm"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Hosted Payment",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const clientId = pm.environment.get(\"clientId\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"const MrpPfSubMerchantId = pm.environment.get(\"MrpPfSubMerchantId\"); \r",
+											"\r",
+											"\r",
+											"\r",
+											"\r",
+											"function generateRandomId(prefix, length) {\r",
+											"    const randomPart = Array(length)\r",
+											"        .fill(0)\r",
+											"        .map(() => Math.floor(Math.random() * 10))\r",
+											"        .join(\"\");\r",
+											"    return `${prefix}${randomPart}`;\r",
+											"}\r",
+											"\r",
+											"const conversationId = generateRandomId(\"YBS\", 17); \r",
+											"const conversationIdPayment = generateRandomId(\"MSD\", 17);\r",
+											"\r",
+											"\r",
+											"console.log(\"Client Secret\",clientSecretKey);\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // \r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"pm.variables.set(\"MpConversationId\", conversationId);\r",
+											"pm.variables.set(\"MpConversationIdPayment\", conversationIdPayment);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"console.log(MrpMerchantId);\r",
+											"\r",
+											"\r",
+											"const requestBody = {\r",
+											"    conversationId: conversationId, \r",
+											"    merchantId: MrpMerchantId,\r",
+											"    returnUrl: requestBodyDump.returnUrl,\r",
+											"    failUrl: requestBodyDump.failUrl,\r",
+											"    paymentMethod: requestBodyDump.paymentMethod,\r",
+											"    language: requestBodyDump.language,\r",
+											"    paymentInstrumentType: requestBodyDump.paymentInstrumentType,\r",
+											"    transactionType: requestBodyDump.transactionDetails.transactionType,\r",
+											"    vftFlag: \"False\",\r",
+											"    installmentCount: 0,\r",
+											"    amount: requestBodyDump.transactionDetails.amount,\r",
+											"    currencyCode: requestBodyDump.transactionDetails.currencyCode,\r",
+											"    pFSubMerchantId: MrpPfSubMerchantId,\r",
+											"    apiKey: MrpApikey,\r",
+											"};\r",
+											"\r",
+											"function isNullOrWhiteSpace(str) {\r",
+											"    return !str || str.trim().length === 0;\r",
+											"}\r",
+											"\r",
+											"function calculateDynamicHash(requestBody) {\r",
+											"    const concatenatedString = Object.values(requestBody)\r",
+											"        .map((value) => `${value}`) \r",
+											"        .join(\";\"); \r",
+											"\r",
+											"    if (isNullOrWhiteSpace(concatenatedString))\r",
+											"        return false;\r",
+											"\r",
+											"    console.log(concatenatedString);\r",
+											"\r",
+											"    const hash = CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(concatenatedString))).toUpperCase();\r",
+											"\r",
+											"    return hash;\r",
+											"}\r",
+											"\r",
+											"const hashResult = calculateDynamicHash(requestBody);\r",
+											"    pm.variables.set(\"MpSign\", hashResult);\r",
+											"    console.log(hashResult);\r",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"merchantId\": \"{{MrpMerchantId}}\",\r\n    \"returnUrl\": \"https://webhook.site/#!/view/f29fc603-e0ff-4081-b016-cc7101e6f323\",\r\n    \"failUrl\": \"https://webhook.site/#!/view/f29fc603-e0ff-4081-b016-cc7101e6f323\",\r\n    \"paymentMethod\": \"HOSTEDPAYMENT\",\r\n    \"paymentInstrumentType\": \"CARD\",\r\n    \"language\": \"en\", \r\n    \"conversationId\": \"{{MpConversationId}}\",\r\n    \"sign\": \"{{MpSign}}\",\r\n    \"transactionDetails\": {\r\n        \"transactionType\": \"SALE\",\r\n        \"installmentCount\": 0,\r\n        \"amount\": \"31548\",\r\n        \"currencyCode\": \"949\",\r\n        \"vftFlag\": false\r\n    },\r\n    \"extraParameter\": {\r\n        \"pFSubMerchantId\": \"{{MrpPfSubMerchantId}}\"\r\n    }\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/HostedPayment/HostedPaymentRedirect",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"HostedPayment",
+										"HostedPaymentRedirect"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Payment",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const clientId = pm.environment.get(\"clientId\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"const MrpPfSubMerchantId = pm.environment.get(\"MrpPfSubMerchantId\"); \r",
+											"\r",
+											"\r",
+											"\r",
+											"\r",
+											"function generateRandomId(prefix, length) {\r",
+											"    const randomPart = Array(length)\r",
+											"        .fill(0)\r",
+											"        .map(() => Math.floor(Math.random() * 10))\r",
+											"        .join(\"\");\r",
+											"    return `${prefix}${randomPart}`;\r",
+											"}\r",
+											"\r",
+											"const conversationId = generateRandomId(\"YBS\", 17); \r",
+											"const conversationIdPayment = generateRandomId(\"MSD\", 17);\r",
+											"\r",
+											"\r",
+											"console.log(\"Client Secret\",clientSecretKey);\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // \r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"pm.variables.set(\"MpConversationId\", conversationId);\r",
+											"pm.variables.set(\"MpConversationIdPayment\", conversationIdPayment);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"console.log(MrpMerchantId);\r",
+											"\r",
+											"\r",
+											"const requestBody = {\r",
+											"    conversationId: conversationId, \r",
+											"    merchantId: MrpMerchantId,\r",
+											"    returnUrl: requestBodyDump.returnUrl,\r",
+											"    failUrl: requestBodyDump.failUrl,\r",
+											"    paymentMethod: requestBodyDump.paymentMethod,\r",
+											"    language: requestBodyDump.language,\r",
+											"    use3d: \"False\",\r",
+											"    paymentInstrumentType: requestBodyDump.paymentInstrumentType,\r",
+											"    cardNo: requestBodyDump.cardDetails.cardNo,\r",
+											"    expDate: requestBodyDump.cardDetails.expDate,\r",
+											"    cvv: requestBodyDump.cardDetails.cvv,\r",
+											"    transactionType: requestBodyDump.transactionDetails.transactionType,\r",
+											"    vftFlag: \"False\",\r",
+											"    installmentCount: requestBodyDump.transactionDetails.installmentCount,\r",
+											"    amount: requestBodyDump.transactionDetails.amount,\r",
+											"    currencyCode: requestBodyDump.transactionDetails.currencyCode,\r",
+											"    cardHolderName: requestBodyDump.cardHolderInfo.cardHolderName,\r",
+											"    buyerGsm: requestBodyDump.cardHolderInfo.buyerGsm,\r",
+											"    pFSubMerchantId: MrpPfSubMerchantId,\r",
+											"    apiKey: MrpApikey,\r",
+											"};\r",
+											"\r",
+											"function isNullOrWhiteSpace(str) {\r",
+											"    return !str || str.trim().length === 0;\r",
+											"}\r",
+											"\r",
+											"function calculateDynamicHash(requestBody) {\r",
+											"    const concatenatedString = Object.values(requestBody)\r",
+											"        .map((value) => `${value}`) \r",
+											"        .join(\";\"); \r",
+											"\r",
+											"    if (isNullOrWhiteSpace(concatenatedString))\r",
+											"        return false;\r",
+											"\r",
+											"    console.log(concatenatedString);\r",
+											"\r",
+											"    const hash = CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(concatenatedString))).toUpperCase();\r",
+											"\r",
+											"    return hash;\r",
+											"}\r",
+											"\r",
+											"const hashResult = calculateDynamicHash(requestBody);\r",
+											"    pm.variables.set(\"MpSign\", hashResult);\r",
+											"    console.log(hashResult);\r",
+											"\r",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"merchantId\": \"{{MrpMerchantId}}\",\r\n    \"returnUrl\": \"https://webhook.site/b0180bd8-6759-4180-b90b-0d0f5e64677a\",\r\n    \"failUrl\": \"https://webhook.site/b0180bd8-6759-4180-b90b-0d0f5e64677a\",\r\n    \"paymentMethod\": \"CARDPAYMENT\",\r\n    \"paymentInstrumentType\": \"CARD\",\r\n    \"language\": \"tr\",\r\n    \"conversationId\": \"{{MpConversationId}}\",\r\n    \"sign\": \"{{MpSign}}\",\r\n    \"cardDetails\": {\r\n        \"cardNo\": \"4691810771946876\",\r\n        \"expDate\": \"1124\",\r\n        \"cvv\": \"858\"\r\n    },\r\n    \"transactionDetails\": {\r\n        \"transactionType\": \"SALE\",\r\n        \"installmentCount\": 0,\r\n        \"amount\": \"20000\",\r\n        \"currencyCode\": \"949\",\r\n        \"vftFlag\": false\r\n    },\r\n    \"cardHolderInfo\": {\r\n        \"cardHolderName\": \"Selim Dil\",\r\n        \"buyerGsm\": \"000000000\"\r\n    },\r\n    \"extraParameter\": {\r\n        \"pFSubMerchantId\": \"{{MrpPfSubMerchantId}}\"\r\n    }\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/Payment/DoPayment",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"Payment",
+										"DoPayment"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Initialize Threeds Payment",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const clientId = pm.environment.get(\"clientId\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"const MrpPfSubMerchantId = pm.environment.get(\"MrpPfSubMerchantId\"); \r",
+											"\r",
+											"\r",
+											"\r",
+											"\r",
+											"function generateRandomId(prefix, length) {\r",
+											"    const randomPart = Array(length)\r",
+											"        .fill(0)\r",
+											"        .map(() => Math.floor(Math.random() * 10))\r",
+											"        .join(\"\");\r",
+											"    return `${prefix}${randomPart}`;\r",
+											"}\r",
+											"\r",
+											"const conversationId = generateRandomId(\"YBS\", 17); \r",
+											"const conversationIdPayment = generateRandomId(\"MSD\", 17);\r",
+											"\r",
+											"\r",
+											"console.log(\"Client Secret\",clientSecretKey);\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // \r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"pm.variables.set(\"MpConversationId\", conversationId);\r",
+											"pm.variables.set(\"MpConversationIdPayment\", conversationIdPayment);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"console.log(MrpMerchantId);\r",
+											"\r",
+											"\r",
+											"const requestBody = {\r",
+											"    conversationId: conversationId, \r",
+											"    merchantId: MrpMerchantId,\r",
+											"    returnUrl: requestBodyDump.returnUrl,\r",
+											"    failUrl: requestBodyDump.failUrl,\r",
+											"    paymentMethod: requestBodyDump.paymentMethod,\r",
+											"    language: requestBodyDump.language,\r",
+											"    use3d: \"True\",\r",
+											"    paymentInstrumentType: requestBodyDump.paymentInstrumentType,\r",
+											"    cardNo: requestBodyDump.cardDetails.cardNo,\r",
+											"    expDate: requestBodyDump.cardDetails.expDate,\r",
+											"    cvv: requestBodyDump.cardDetails.cvv,\r",
+											"    transactionType: requestBodyDump.transactionDetails.transactionType,\r",
+											"    vftFlag: \"False\",\r",
+											"    installmentCount: requestBodyDump.transactionDetails.installmentCount,\r",
+											"    amount: requestBodyDump.transactionDetails.amount,\r",
+											"    currencyCode: requestBodyDump.transactionDetails.currencyCode,\r",
+											"    cardHolderName: requestBodyDump.cardHolderInfo.cardHolderName,\r",
+											"    buyerGsm: requestBodyDump.cardHolderInfo.buyerGsm,\r",
+											"    pFSubMerchantId: MrpPfSubMerchantId,\r",
+											"    apiKey: MrpApikey,\r",
+											"};\r",
+											"\r",
+											"function isNullOrWhiteSpace(str) {\r",
+											"    return !str || str.trim().length === 0;\r",
+											"}\r",
+											"\r",
+											"function calculateDynamicHash(requestBody) {\r",
+											"    const concatenatedString = Object.values(requestBody)\r",
+											"        .map((value) => `${value}`) \r",
+											"        .join(\";\"); \r",
+											"\r",
+											"    if (isNullOrWhiteSpace(concatenatedString))\r",
+											"        return false;\r",
+											"\r",
+											"    console.log(concatenatedString);\r",
+											"\r",
+											"    const hash = CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(concatenatedString))).toUpperCase();\r",
+											"\r",
+											"    return hash;\r",
+											"}\r",
+											"\r",
+											"const hashResult = calculateDynamicHash(requestBody);\r",
+											"    pm.variables.set(\"MpSign\", hashResult);\r",
+											"    console.log(hashResult);\r",
+											"\r",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"merchantId\": \"{{MrpMerchantId}}\",\r\n    \"returnUrl\": \"https://webhook.site/3f1edc2d-0408-489a-a3df-026a395ee2e7\",\r\n    \"failUrl\": \"https://webhook.site/3f1edc2d-0408-489a-a3df-026a395ee2e7\",\r\n    \"paymentMethod\": \"CARDPAYMENT\",\r\n    \"paymentInstrumentType\": \"CARD\",\r\n    \"language\": \"tr\",\r\n    \"conversationId\": \"{{MpConversationId}}\",\r\n    \"sign\": \"{{MpSign}}\",\r\n    \"cardDetails\": {\r\n        \"cardNo\": \"4691810771946876\",\r\n        \"expDate\": \"1124\",\r\n        \"cvv\": \"857\"\r\n    },\r\n    \"transactionDetails\": {\r\n        \"transactionType\": \"SALE\",\r\n        \"installmentCount\": 0,\r\n        \"amount\": \"100000\",\r\n        \"currencyCode\": \"949\",\r\n        \"vftFlag\": false\r\n    },\r\n    \"cardHolderInfo\": {\r\n        \"cardHolderName\": \"Selim Dil\",\r\n        \"buyerGsm\": \"0000000000\"\r\n    },\r\n    \"extraParameter\": {\r\n        \"pFSubMerchantId\": \"{{MrpPfSubMerchantId}}\"\r\n    }\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/Payment/Init3d",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"Payment",
+										"Init3d"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Threeds Payment",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const clientId = pm.environment.get(\"clientId\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"const MrpPfSubMerchantId = pm.environment.get(\"MrpPfSubMerchantId\"); \r",
+											"\r",
+											"\r",
+											"\r",
+											"\r",
+											"function generateRandomId(prefix, length) {\r",
+											"    const randomPart = Array(length)\r",
+											"        .fill(0)\r",
+											"        .map(() => Math.floor(Math.random() * 10))\r",
+											"        .join(\"\");\r",
+											"    return `${prefix}${randomPart}`;\r",
+											"}\r",
+											"\r",
+											"const conversationId = generateRandomId(\"YBS\", 17); \r",
+											"const conversationIdPayment = generateRandomId(\"MSD\", 17);\r",
+											"\r",
+											"\r",
+											"console.log(\"Client Secret\",clientSecretKey);\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // \r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"pm.variables.set(\"MpConversationId\", conversationId);\r",
+											"pm.variables.set(\"MpConversationIdPayment\", conversationIdPayment);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"console.log(MrpMerchantId);\r",
+											"\r",
+											"\r",
+											"const requestBody = {\r",
+											"    conversationId: requestBodyDump.conversationId, \r",
+											"    merchantId: MrpMerchantId,\r",
+											"    orderId: requestBodyDump.orderId,\r",
+											"    paymentId: requestBodyDump.paymentId,\r",
+											"    currencyCode: requestBodyDump.currencyCode,\r",
+											"    transactionDate: requestBodyDump.transactionDate,\r",
+											"    mdStatus: requestBodyDump.mdStatus,\r",
+											"    paymentInstrumentType: requestBodyDump.paymentInstrumentType,\r",
+											"    conversationData: requestBodyDump.conversationData,\r",
+											"    apiKey: MrpApikey,\r",
+											"};\r",
+											"\r",
+											"function isNullOrWhiteSpace(str) {\r",
+											"    return !str || str.trim().length === 0;\r",
+											"}\r",
+											"\r",
+											"function calculateDynamicHash(requestBody) {\r",
+											"    const concatenatedString = Object.values(requestBody)\r",
+											"        .map((value) => `${value}`) \r",
+											"        .join(\";\"); \r",
+											"\r",
+											"    if (isNullOrWhiteSpace(concatenatedString))\r",
+											"        return false;\r",
+											"\r",
+											"    console.log(concatenatedString);\r",
+											"\r",
+											"    const hash = CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(concatenatedString))).toUpperCase();\r",
+											"\r",
+											"    return hash;\r",
+											"}\r",
+											"\r",
+											"const hashResult = calculateDynamicHash(requestBody);\r",
+											"    pm.variables.set(\"MpSign\", hashResult);\r",
+											"    console.log(hashResult);\r",
+											"\r",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"code\": \"B0000\",\r\n  \"message\": \"Approved\",\r\n  \"mdStatus\": \"\",\r\n  \"mdStatusMessage\": \"\",\r\n  \"conversationId\": \"YBS61360657030703365\",\r\n  \"sign\": \"{{MpSign}}\",\r\n  \"orderId\": \"1000000020202503250053\",\r\n  \"paymentId\": \"1000000020202503250053\",\r\n  \"transactionDate\": \"18/04/2025 16:14:51\",\r\n  \"currencyCode\": \"949\",\r\n  \"paymentInstrumentType\": \"CARD\",\r\n  \"merchantId\": \"{{MrpMerchantId}}\",\r\n  \"conversationData\": \"eyJSZXF1ZXN0R3VpZCI6IjEwMDAwMDAxODkzNDI1MTYiLCJUcmFuc2FjdGlvbkRhdGUiOiIxOC4wNC4yMDI1IDE2OjE0OjUxIiwiTWJySWQiOiIxNSIsIk1lcmNoYW50SUQiOiIwMDAwMDAwMzEwMDAxMzMiLCJPcmRlcklkIjoiMTAwMDAwMDAyMDIwMjUwMzI1MDA1MyIsIlJlcXVlc3RJcCI6IjEwLjI3LjE1Mi4xMDAiLCJSZXF1ZXN0U3RhdCI6IjEsMyw1IiwiU2VjdXJlVHlwZSI6IjNETW9kZWwiLCJQdXJjaEFtb3VudCI6IjEwLjAwIiwiRXhwb25lbnQiOiIyIiwiQ3VycmVuY3kiOiI5NDkiLCJEZXNjcmlwdGlvbiI6IiIsIk9rVXJsIjoiaHR0cHM6Ly9jb3JlLnByZC5tb3JwYXJhLmNvbS9hcGkvUGF5bWVudC9TdWNjZXNzM0QiLCJGYWlsVXJsIjoiaHR0cHM6Ly9jb3JlLnByZC5tb3JwYXJhLmNvbS9hcGkvUGF5bWVudC9GYWlsM0QiLCJQYXllclR4bklkIjoiTURFeU1EUTNNREF4TWpVME1UUTNNVFl4TVRjPSIsIlBheWVyQXV0aGVudGljYXRpb25Db2RlIjoiQUJJQkJDY0FBTGc0QUFBUUFBQUFBQUFBQUFBPSIsIkVjaSI6IjEwIiwiTUQiOiIiLCJIYXNoIjoiYTJJejk4TTFqTjc2SENib0dpTVlcdTAwMkJRYVlQTTQ9IiwiVGVybWluYWxJRCI6IjMwMzMwNjA1IiwiVHhuVHlwZSI6IkF1dGgiLCJPcmdPcmRlcklkIjoiIiwiU3ViTWVyY2hhbnRDb2RlIjoiIiwicmVjdXJfZnJlcXVlbmN5IjoiIiwicmVjdXJfZXhwaXJ5IjoiIiwiQ2FyZFR5cGUiOiJWIiwiTGFuZyI6InRyIiwiQm9udXNBbW91bnQiOiIiLCJJbnN0YWxsbWVudENvdW50IjoiMSIsIlJuZCI6IjYzODgwNTg5NjI1NDE3NzU2NyIsIkFscGhhQ29kZSI6IlRMIiwiRWNvbW1lcmNlIjoiMSIsIk1yY0NvdW50cnlDb2RlIjoiNzkyIiwiTXJjTmFtZSI6IkEgT0RFTUUgQSBTIiwiTWVyY2hhbnRIb21lVXJsIjoiaHR0cDovL3d3dy5tb3JwYXJhLmNvbSIsIkNhcmRIb2xkZXJOYW1lIjoiIiwiSGFzQ2FyZEhvbGRlck5hbWUiOiJGYWxzZSIsIklyY0RldCI6IlN1Y2Nlc3MgU3VjY2Vzc2Z1bCIsIklyY0NvZGUiOiIiLCJWZXJzaW9uIjoiMi4wIiwiVHhuU3RhdHVzIjoiTiIsIkNhdnZBbGciOiIiLCJQYXJlc1ZlcmlmaWVkIjoiZmFsc2UiLCJQYXJlc1N5bnRheE9rIjoiZmFsc2UiLCJFcnJNc2ciOiIiLCJWZW5kb3JEZXQiOiIiLCJEM1N0YXQiOiJZIiwiM0RTdGF0dXMiOiIxIiwiVHhuUmVzdWx0IjoiRmFpbGVkIiwiQXV0aENvZGUiOiIiLCJIb3N0UmVmTnVtIjoiIiwiUHJvY1JldHVybkNvZGUiOiJWMDMzIiwiUmV0dXJuVXJsIjoiaHR0cHM6Ly9jb3JlLnByZC5tb3JwYXJhLmNvbS9hcGkvUGF5bWVudC9TdWNjZXNzM0QiLCJFcnJvckRhdGEiOiIiLCJCYXRjaE5vIjoiNCIsIlZvaWREYXRlIjoiIiwiQ2FyZE1hc2siOiI0MTgzNDIqKioqKio3ODM3IiwiUmVxSWQiOiIyODQ0MTQ3MSIsIlVzZWRQb2ludCI6IjAiLCJTcmNUeXBlIjoiVlBPIiwiUmVmdW5kZWRBbW91bnQiOiIwIiwiUmVmdW5kZWRQb2ludCI6IjAiLCJSZXFEYXRlIjoiMjAyNTA0MTgiLCJTeXNEYXRlIjoiMjAyNTA0MTgiLCJGMTEiOiI3MTc0NDAiLCJGMzciOiIiLCJSUk4iOiIiLCJJc1JlcGVhdFR4biI6IiIsIkNhdnZSZXN1bHQiOiIxIiwiVnBvc0VsYXBzZWRUaW1lIjoiMCIsIkJhbmtpbmdFbGFwc2VkVGltZSI6IjAiLCJTb2NrZXRFbGFwc2VkVGltZSI6IjAiLCJIc21FbGFwc2VkVGltZSI6IjIiLCJNcGlFbGFwc2VkVGltZSI6IjAiLCJoYXNPcmRlcklkIjoiRmFsc2UiLCJUZW1wbGF0ZVR5cGUiOiIwIiwiSGFzQWRkcmVzc0NvdW50IjoiRmFsc2UiLCJJc1BheW1lbnRGYWNpbGl0YXRvciI6IkZhbHNlIiwiTWVyY2hhbnRDb3VudHJ5Q29kZSI6IiIsIk9yZ1R4blR5cGUiOiIiLCJGMTFfT1JHIjoiMCIsIkYxMl9PUkciOiIwIiwiRjEzX09SRyI6IiIsIkYyMl9PUkciOiIwIiwiRjI1X09SRyI6IjAiLCJNVElfT1JHIjoiMCIsIkRzQnJhbmQiOiJCIiwiSW50ZXJ2YWxUeXBlIjoiMCIsIkludGVydmFsRHVyYXRpb24iOiIwIiwiUmVwZWF0Q291bnQiOiIwIiwiQ3VzdG9tZXJDb2RlIjoiIiwiUmVxdWVzdE1lcmNoYW50RG9tYWluIjoiIiwiUmVxdWVzdENsaWVudElwIjoiMTAuMjcuMTUyLjEwMCIsIlJlc3BvbnNlUm5kIjoiUEY2Mzg4MDU4OTYyNTQ3OTMxOTgiLCJSZXNwb25zZUhhc2giOiJMRXJtT2RNYXdERmxRdGV3c2lqbGJPYVpxWDQ9IiwiT3JnUHJlQXV0aEFtb3VudCI6IjAiLCJUaHJlZURTUmVxdWVzdG9yVHJhbnNJRCI6IiIsIkRTVHJhbnNJRCI6IiIsIlZlcmlmaWNhdGlvblNlcnZlciI6IlRST1lfR01HIiwiU3VibWVyY2hhbnRJZCI6IjEwMDAwMDAwMjAiLCJDYXJkQWNjZXB0b3JOYW1lIjoiQkFJQSBZQVpJTElNIFBBVEVOVCBEQU5JUyIsIlN1Ym1lcmNoYW50TUNDIjoiNTczNCIsIlBGVW5pcXVlSWQiOiIyNDE2OTI3MSIsIkNhcmRBY2NlcHRvckNpdHkiOiJJc3RhbmJ1bCIsIkNhcmRBY2NlcHRvckNvdW50cnkiOiI3OTIiLCJJbmRTYWxlc09yZ0lkIjoiMjAwMDAwMzUiLCJFZnRDb2RlIjoiMDE1MCIsIkluaXQzZFZhbHVlWmVybyI6Im1WVWRQaEptSGpldTQzQWt1SXNHSHZOcEVpUnBzWkIwdkJrS1ZKSzZiUDJOZUx3Rk5PdEFPZ0xKam5uOGtvSENZSzhhaUQ1WlpmSjZETmFDcmEzZGVhSUFqRzhibHEzSFo1Ui9tbXY5STdvZnRVZEdOQmVoZzVqYTEvXHUwMDJCSlVob1lDTTlvV0lUblZXWUYxbk85Y0NobGxOM0Z2L3ZtSGpqczM4NjdGU0NUbkJIQ0NiRFdHelBUMGhHZU5cdTAwMkJGRE5DMWJTVDI2aVx1MDAyQktIcUpqUElZQXpWVkl2aXhSV1BSTmltcnFnbVhmMzJtL3VuVDR3SURnR3Z5dWZETkpyYng0T054bEVBTkcvTS9ycGtKL01XOGZaUlU0SnRyR1V3MjFjeGxieFx1MDAyQnhOcVgwR0lZUmw0VUMzbjVKNm5yTUR2UlV6ekhrajJKUHJ5VjkyZTQ1QmgyODhGZzY3cG1ab0JWdUFmUmZEbm43UFx1MDAyQnZYenc2eFx1MDAyQkFpS245Q0tXS0lCQVpSN2JNenR5XHUwMDJCai9TSGRPY1gvRTFkMERBUTFpcmxhb2IzQlpmVlhCS1czaWlaZnoxMVhqR0VRcVRKU2hjcEJVY1dHMjhkVE5KZzhUNkdzZ283Q2p3QlBFVzRRWllWRENSakdUSE1WZXE5ajNOc21HdHVXTEtmWXc2YVM4d2hUU05BNDBEMXNVNUE1Z1JHcG1wUDNKNGh5cDhcdTAwMkJkY1NVeHc9PVx1MDBFNnk4SXQ1N2FTZ3hrWWpRYzV3cjlkT2c9PSIsIkluaXQzZFZhbHVlRmlyc3QiOiJIQ2pMUXh6MGFVTENualJ6bkZ2MmIvaU1nTUZBNXpkeG8zajFMTDRWeVk3RzZQNW8xMGREelJRTklnSjY5VXg0VHYxeUtSUVN0UngyXHUwMDJCVUJ6eEp4UkY4Y1VOcHdEMlJDeFBGRzdRZmVuOUxhTTdBVXRwSmY0bmx0d2Z5VzROVjM2Z0Z4bzB1N0xsZXdXcHAxSVNXT0FaRGFJclIyczhpZUtneFltT3B6VkwvZGV5bmJvYnVSOFd3bHpGS1lBMGFNdFZwVGgzb0lLN2RXSnhSamtNY2tpYy9lZG1jUWlnZFJvOVA0TlNTOXZPbWY1cng5WlR2cVhYZEh3Umo0T2ViMXFndjVFTWRSbEpQb1AyZTYvUGV0Mzc4U2h4b0VTeXdsbm8yR1x1MDAyQlNvRFN1WHU1em9GNFZiVjlHSEdETW9PR1NjTnlhTXNkd1NQUHhhUllYWXNmV1kwbVlPS2tBMG5GSmZoTnVmXHUwMDJCUjVxMXNwRkdaS3dSVkVxVXpsQ1hrQ3NDeTA5N09WemlYWVVub3Fmc3NvVVZoOFJuTEVvNzJMREM3NzZZXHUwMDJCNm5idkFKNXJRWGNBSmJ4bmVKUWFZU244Mk5PZTZ2cWVDNUVFL3VcdTAwMkJrVW1mUlFURHg1bnpmcGc9PVx1MDBFNmVsdEM2Ry9VdHBvUnZibTFvQkFTd2c9PSIsIkluaXQzZFZhbHVlU2Vjb25kIjoiZWVMV01tT2pYSURTMkRmRnNHQTNQXHUwMDJCWTNuc1JZbDRCdWNZNGpobHdiRFhDSnpobElBeFx1MDAyQlUxa1ZTXHUwMDJCUi8wdFExT2loWVx1MDAyQkcvZVZuald6b0RXQXljY1ZzVWZlZ2pkbE81cHd0Y0JmMXc2aU5yS2NGdHV3NGx2Y3lSdUQ4clRzMjZyVXd5Nzgzb2l1MlpCT2d4YVVSLzhwWHZTb1R5UndUbHJ0Q1B2ZnV2bFB0Nk1kWWJiV2VSWXhJUnIwWU1HTUVLRlVjMUMyVlhhSlUwdnpHbkc5ZnZ0U1hXR0k2Z1JaeHFwd05cdTAwMkJTU1RoMUE0U09EUHlJYklUUmRGSThaejZlaGVcdTAwMkJpUFx1MDBFNkpid1BRdHJTOU5TbXcxRVAxS1Bramc9PSIsIkluaXQzZFZhbHVlVGhpcmQiOiIwNkduUW8zNHNIZUh6TnA4Vks3WDNZZFpROXFmdHNuZ3Uwcy9VTS9TdkF5MWc3b2NQdjYzVzFiQ2JYaWlKZnBmVjBGWFpQOHBEcmQwSlx1MDAyQlU4TmJmQlVyWTZVTFFtdmJuWU9QdkVCaEYwbWYzNGc5MTJ0dlBLS1RiRWdPc2FEQkdoN2l0bUJ5RERYQkdtaWJpT2VGMEx1ZEg1blhKUHJCRlBlXHUwMDJCaWNYUVkxM09UNTUzVXdZSmVjWldaVDcvZDhGbWcvcjBkMnc4Y1NjRUNCb3NiMnZUU2NnclFcdTAwMkIza1RKTnAzMk1wL1lEeWhqRVlzbkpqbHpsV0VCL3h3V0tQR0svRFx1MDAyQkZqL1F2V1hjZS90SE43cXdRVlx1MDAyQmZ2eFdnenowWjV2STJ1VkMzVWJ0UXc5UFZSZ0NMbmEzWEVQWnhoOWFxQlJ6UlVLR3VGMGovdGtRRi9ZSENsQi9JZDhYQ0lhZWFRYy9sQzZILzZuZjVzdVlXZjBZSmsyYVQza1c4MEdyNFdaWDJPMWoxQmF4di9tYWpmc0hSQURGL3pLNjVHV3IyMmt4b2xcdTAwMkI2eExVbkpCNTl3c2hFRXNKc1lQTVBOTWZQY2VlUXpLM096NXNsRXdCUE1xdmVBdlRKZ2FsRTFqMDU3SHNSRjltVW1FejlVeEVERFx1MDAyQmltRGUxWk1pbXdUZ1RldjBPclkzbVRabGxSbkl5WE5aN01UVXdKTXVVZ1RCcFZYNWpvemhUdklMRVpFUmJtdVVxSkpBOXNHa29qYUpMR3kzdGU4UHltZUxRakt3XHUwMDJCZ0xaL2xKSW9qN3Jza1g5XHUwMDJCT1BUYXU1eWZcdTAwMkJwM3E0U0pDb0dRSUZMTXl6SktMUy9sQ3VDMGRBaXZPU1BRbnBnaXhLSmtcdTAwMkJjODdVY3pQeGVBUGV5bllyQlhiaVhra0NScDFhMGw0eTAwOFk0cENnL2NsRDlHWXFxU2pcdTAwRTZuNTBYcWRqYWRGamZ4NC9IbHl5MnlnPT0ifQ==\"\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/Payment/Auth3d",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"Payment",
+										"Auth3d"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Check Payment",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"\r",
+											"\r",
+											"\r",
+											"console.log(\"Client Secret\",clientSecretKey);\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // \r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"const requestBody = {\r",
+											"    merchantId: MrpMerchantId,\r",
+											"    conversationId: requestBodyDump.conversationId, \r",
+											"    apiKey: MrpApikey\r",
+											"};\r",
+											"\r",
+											"function isNullOrWhiteSpace(str) {\r",
+											"    return !str || str.trim().length === 0;\r",
+											"}\r",
+											"\r",
+											"function calculateDynamicHash(requestBody) {\r",
+											"    const concatenatedString = Object.values(requestBody)\r",
+											"        .map((value) => `${value}`) \r",
+											"        .join(\";\"); \r",
+											"\r",
+											"    if (isNullOrWhiteSpace(concatenatedString))\r",
+											"        return false;\r",
+											"\r",
+											"    console.log(concatenatedString);\r",
+											"\r",
+											"    const hash = CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(concatenatedString))).toUpperCase();\r",
+											"\r",
+											"    return hash;\r",
+											"}\r",
+											"\r",
+											"const hashResult = calculateDynamicHash(requestBody);\r",
+											"    pm.variables.set(\"MpSign\", hashResult);\r",
+											"    console.log(hashResult);\r",
+											"\r",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"merchantId\": \"{{MrpMerchantId}}\",\r\n    \"conversationId\": \"MSD57148868202773272\",\r\n    \"sign\": \"{{MpSign}}\"\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/Payment/CheckPayment",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"Payment",
+										"CheckPayment"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Cancel",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const clientId = pm.environment.get(\"clientId\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"const MrpPfSubMerchantId = pm.environment.get(\"MrpPfSubMerchantId\"); \r",
+											"\r",
+											"\r",
+											"\r",
+											"\r",
+											"function generateRandomId(prefix, length) {\r",
+											"    const randomPart = Array(length)\r",
+											"        .fill(0)\r",
+											"        .map(() => Math.floor(Math.random() * 10))\r",
+											"        .join(\"\");\r",
+											"    return `${prefix}${randomPart}`;\r",
+											"}\r",
+											"\r",
+											"const conversationId = generateRandomId(\"YBS\", 17); \r",
+											"const conversationIdPayment = generateRandomId(\"MSD\", 17);\r",
+											"\r",
+											"\r",
+											"console.log(\"Client Secret\",clientSecretKey);\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // \r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"pm.variables.set(\"MpConversationId\", conversationId);\r",
+											"pm.variables.set(\"MpConversationIdPayment\", conversationIdPayment);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"console.log(MrpMerchantId);\r",
+											"\r",
+											"\r",
+											"const requestBody = {\r",
+											"    conversationId: conversationId, \r",
+											"    merchantId: MrpMerchantId,\r",
+											"    orderId: requestBodyDump.paymentId,\r",
+											"    paymentId: requestBodyDump.paymentId,\r",
+											"    language: requestBodyDump.language,\r",
+											"    vftFlag: 'false;',\r",
+											"    apiKey: MrpApikey,\r",
+											"};\r",
+											"\r",
+											"function isNullOrWhiteSpace(str) {\r",
+											"    return !str || str.trim().length === 0;\r",
+											"}\r",
+											"\r",
+											"function calculateDynamicHash(requestBody) {\r",
+											"    const concatenatedString = Object.values(requestBody)\r",
+											"        .map((value) => `${value}`) \r",
+											"        .join(\";\"); \r",
+											"\r",
+											"    if (isNullOrWhiteSpace(concatenatedString))\r",
+											"        return false;\r",
+											"\r",
+											"    console.log(concatenatedString);\r",
+											"\r",
+											"    const hash = CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(concatenatedString))).toUpperCase();\r",
+											"\r",
+											"    return hash;\r",
+											"}\r",
+											"\r",
+											"const hashResult = calculateDynamicHash(requestBody);\r",
+											"    pm.variables.set(\"MpSign\", hashResult);\r",
+											"    console.log(hashResult);\r",
+											"\r",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"merchantId\": \"{{MrpMerchantId}}\",\r\n    \"paymentId\": \"5000000045202502030067\",\r\n    \"orderId\":\"5000000045202502030067\",\r\n    \"conversationId\": \"{{MpConversationId}}\",\r\n    \"sign\": \"{{MpSign}}\",\r\n    \"transactionDetails\": {\r\n        \"transactionType\": \"VOID\",\r\n        \"currencyCode\": \"949\"\r\n    },\r\n    \"language\": \"tr\"\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/Payment/DoPayment",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"Payment",
+										"DoPayment"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Refund",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const clientId = pm.environment.get(\"clientId\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"const MrpPfSubMerchantId = pm.environment.get(\"MrpPfSubMerchantId\"); \r",
+											"\r",
+											"\r",
+											"\r",
+											"\r",
+											"function generateRandomId(prefix, length) {\r",
+											"    const randomPart = Array(length)\r",
+											"        .fill(0)\r",
+											"        .map(() => Math.floor(Math.random() * 10))\r",
+											"        .join(\"\");\r",
+											"    return `${prefix}${randomPart}`;\r",
+											"}\r",
+											"\r",
+											"const conversationId = generateRandomId(\"YBS\", 17); \r",
+											"const conversationIdPayment = generateRandomId(\"MSD\", 17);\r",
+											"\r",
+											"\r",
+											"console.log(\"Client Secret\",clientSecretKey);\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // \r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"pm.variables.set(\"MpConversationId\", conversationId);\r",
+											"pm.variables.set(\"MpConversationIdPayment\", conversationIdPayment);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"console.log(MrpMerchantId);\r",
+											"\r",
+											"\r",
+											"const requestBody = {\r",
+											"    conversationId: conversationId, \r",
+											"    merchantId: MrpMerchantId,\r",
+											"    orderId: requestBodyDump.paymentId,\r",
+											"    paymentId: requestBodyDump.paymentId,\r",
+											"    transactionType: requestBodyDump.transactionDetails.transactionType,\r",
+											"    amount: requestBodyDump.transactionDetails.amount,\r",
+											"    CurrencyCode: requestBodyDump.transactionDetails.currencyCode,\r",
+											"    vftFlag: 'false',\r",
+											"    language: requestBodyDump.language,\r",
+											"    apiKey: MrpApikey,\r",
+											"};\r",
+											"\r",
+											"\r",
+											"\r",
+											"function isNullOrWhiteSpace(str) {\r",
+											"    return !str || str.trim().length === 0;\r",
+											"}\r",
+											"\r",
+											"function calculateDynamicHash(requestBody) {\r",
+											"    const concatenatedString = Object.values(requestBody)\r",
+											"        .map((value) => `${value}`) \r",
+											"        .join(\";\"); \r",
+											"\r",
+											"    if (isNullOrWhiteSpace(concatenatedString))\r",
+											"        return false;\r",
+											"\r",
+											"    console.log(concatenatedString);\r",
+											"\r",
+											"    const hash = CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(concatenatedString))).toUpperCase();\r",
+											"\r",
+											"    return hash;\r",
+											"}\r",
+											"\r",
+											"const hashResult = calculateDynamicHash(requestBody);\r",
+											"    pm.variables.set(\"MpSign\", hashResult);\r",
+											"    console.log(hashResult);\r",
+											"\r",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"merchantId\": \"{{MrpMerchantId}}\",\r\n    \"language\": \"tr\",\r\n    \"conversationId\": \"{{MpConversationId}}\",\r\n    \"sign\": \"{{MpSign}}\",\r\n    \"orderId\": \"1000000005202404171705\",\r\n    \"paymentId\": \"1000000005202404171705\",\r\n    \"transactionDetails\": {\r\n        \"transactionType\": \"REFUND\",\r\n        \"amount\": \"15\",\r\n        \"currencyCode\": \"949\"\r\n    }\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/Payment/DoPayment",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"Payment",
+										"DoPayment"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Check BIN",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"\r",
+											"\r",
+											"\r",
+											"console.log(\"Client Secret\",clientSecretKey);\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // \r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"const requestBody = {\r",
+											"    conversationId: requestBodyDump.conversationId, \r",
+											"    merchantId: MrpMerchantId,\r",
+											"    language: requestBodyDump.language,\r",
+											"    bin: requestBodyDump.bin,\r",
+											"    apiKey: MrpApikey\r",
+											"};\r",
+											"\r",
+											"function isNullOrWhiteSpace(str) {\r",
+											"    return !str || str.trim().length === 0;\r",
+											"}\r",
+											"\r",
+											"function calculateDynamicHash(requestBody) {\r",
+											"    const concatenatedString = Object.values(requestBody)\r",
+											"        .map((value) => `${value}`) \r",
+											"        .join(\";\"); \r",
+											"\r",
+											"    if (isNullOrWhiteSpace(concatenatedString))\r",
+											"        return false;\r",
+											"\r",
+											"    console.log(concatenatedString);\r",
+											"\r",
+											"    const hash = CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(concatenatedString))).toUpperCase();\r",
+											"\r",
+											"    return hash;\r",
+											"}\r",
+											"\r",
+											"const hashResult = calculateDynamicHash(requestBody);\r",
+											"    pm.variables.set(\"MpSign\", hashResult);\r",
+											"    console.log(hashResult);\r",
+											"\r",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											""
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"bin\": \"526973\",\r\n  \"language\": \"tr\",\r\n  \"conversationId\": \"{{MpConversationId}}\",\r\n  \"merchantId\": \"{{MrpMerchantId}}\",\r\n  \"sign\": \"{{MpSign}}\"\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/BinList/CheckBin",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"BinList",
+										"CheckBin"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Installment Commissions",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var CryptoJS = require(\"crypto-js\");\r",
+											"\r",
+											"let now = new Date();\r",
+											"let xTimestamp =\r",
+											"    now.getFullYear().toString() +\r",
+											"    String(now.getMonth() + 1).padStart(2, '0') +\r",
+											"    String(now.getDate()).padStart(2, '0') +\r",
+											"    String(now.getHours()).padStart(2, '0') +\r",
+											"    String(now.getMinutes()).padStart(2, '0') +\r",
+											"    String(now.getSeconds()).padStart(2, '0');\r",
+											"\r",
+											"\r",
+											"pm.environment.set(\"xTimestamp\", xTimestamp);\r",
+											"\r",
+											"const MrpApikey = pm.environment.get(\"apiKey\");\r",
+											"const clientSecretKey = pm.environment.get(\"clientSecretKey\");\r",
+											"const clientId = pm.environment.get(\"clientId\");\r",
+											"const MrpMerchantId = pm.environment.get(\"MrpMerchantId\"); \r",
+											"const MrpPfSubMerchantId = pm.environment.get(\"MrpPfSubMerchantId\"); \r",
+											"\r",
+											"\r",
+											"function generateRandomId(prefix, length) {\r",
+											"    const randomPart = Array(length)\r",
+											"        .fill(0)\r",
+											"        .map(() => Math.floor(Math.random() * 10))\r",
+											"        .join(\"\");\r",
+											"    return `${prefix}${randomPart}`;\r",
+											"}\r",
+											"const conversationId = generateRandomId(\"BSR\", 17); \r",
+											"const conversationIdPayment = generateRandomId(\"MSD\", 17);\r",
+											"\r",
+											"\r",
+											"console.log(\"conversationId\",conversationId);\r",
+											"console.log(\"conversationIdPayment\",conversationIdPayment);\r",
+											"\r",
+											"\r",
+											"const decodedClientSecret = CryptoJS.enc.Base64.parse(clientSecretKey).toString(CryptoJS.enc.Utf8);\r",
+											"console.log(\"Decoded Client Secret (UTF-8): \", decodedClientSecret);\r",
+											"\r",
+											"\r",
+											"const combined = decodedClientSecret + xTimestamp;\r",
+											"console.log(\"Combined Value (Decoded Client Secret + X-Timestamp): \", combined);\r",
+											"\r",
+											"\r",
+											"const sha256Hash = CryptoJS.SHA256(combined);\r",
+											"console.log(\"SHA256 Hash (Raw): \", sha256Hash.toString(CryptoJS.enc.Hex)); // Ham hash değeri\r",
+											"\r",
+											"\r",
+											"const utf8Hash = CryptoJS.enc.Utf8.parse(sha256Hash.toString(CryptoJS.enc.Hex));\r",
+											"const finalEncoded = CryptoJS.enc.Base64.stringify(utf8Hash);\r",
+											"console.log(\"Final Encoded Hash (Base64, UTF-8): \", finalEncoded);\r",
+											"\r",
+											"\r",
+											"pm.variables.set(\"EncodedHash\", finalEncoded);\r",
+											"pm.variables.set(\"MpConversationId\", conversationId);\r",
+											"pm.variables.set(\"MpConversationIdPayment\", conversationIdPayment);\r",
+											"\r",
+											"let requestBodyDump = JSON.parse(pm.request.body);\r",
+											"\r",
+											"console.log(MrpMerchantId);\r",
+											"\r",
+											"\r",
+											"const requestBody = {\r",
+											"    conversationId: conversationId,\r",
+											"    language: requestBodyDump.language,\r",
+											"    apiKey: MrpApikey\r",
+											"};\r",
+											"\r",
+											"const headers = {\r",
+											"    \"X-ClientSecret\": finalEncoded,\r",
+											"    \"X-ClientId\": clientId,\r",
+											"    \"X-GrantType\": \"client_credentials\",\r",
+											"    \"X-Scope\": \"pf_write pf_read\",\r",
+											"    \"X-Timestamp\": xTimestamp,\r",
+											"    \"Content-Type\": \"application/json\"\r",
+											"};\r",
+											"\r",
+											"pm.sendRequest(\r",
+											"    {\r",
+											"        url: \"https://finagopay-pf-api-gateway.prp.morpara.com/v1/Payment/SalePreAuthand3dSign\",\r",
+											"        method: \"POST\",\r",
+											"        header: headers,\r",
+											"        body: {\r",
+											"            mode: \"raw\",\r",
+											"            raw: JSON.stringify(requestBody) \r",
+											"        }\r",
+											"    },\r",
+											"    function (err, response) {\r",
+											"        if (err) {\r",
+											"            console.error(\"Request failed:\", err);\r",
+											"        } else {\r",
+											"\r",
+											"            const responseData = response.text();\r",
+											"\r",
+											"            if (responseData) {\r",
+											"                pm.variables.set(\"MpSign\", responseData);\r",
+											"\r",
+											"                console.log(\"Sign Response\", responseData);\r",
+											"\r",
+											"            } else {\r",
+											"                console.warn(\"Sign Response not Found\");\r",
+											"            }\r",
+											"        }\r",
+											"    }\r",
+											"\r",
+											"\r",
+											");"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-ClientSecret",
+										"value": "{{X-ClientSecret}}",
+										"type": "text"
+									},
+									{
+										"key": "X-ClientId",
+										"value": "{{clientId}}",
+										"type": "text"
+									},
+									{
+										"key": "X-GrantType",
+										"value": "{{X-GrantType}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Scope",
+										"value": "{{X-Scope}}",
+										"type": "text"
+									},
+									{
+										"key": "X-Timestamp",
+										"value": "{{X-Timestamp}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"bin\": \"526973\",\r\n  \"language\": \"tr\",\r\n  \"conversationId\": \"{{MpConversationId}}\",\r\n  \"merchantId\": \"{{MrpMerchantId}}\",\r\n  \"amount\": 100\r\n}\r\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseURL}}/v1/BinList/CheckBin",
+									"host": [
+										"{{baseURL}}"
+									],
+									"path": [
+										"v1",
+										"BinList",
+										"CheckBin"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		}
+	]
+}
